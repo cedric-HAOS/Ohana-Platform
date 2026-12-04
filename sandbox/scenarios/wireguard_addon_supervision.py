@@ -34,7 +34,7 @@ from ohana_agent.configuration.builders.wireguard import (
 from ohana_agent.configuration.loaders.infrastructure_loader import (
     InfrastructureLoader,
 )
-from ohana_agent.configuration.wireguard import WireGuardPluginConfig
+from ohana_agent.configuration.loaders.wireguard import WireGuardConfigLoader
 from ohana_agent.observation import Observation, ObservationStatus
 from ohana_agent.plugins.wireguard.plugin import WireGuardPlugin
 from ohana_agent.runtime.bootstrap import build_production_agent
@@ -70,27 +70,23 @@ class SilentVision:
         del payload
 
 
-def _infrastructure(
-    agent_root: Path, target: Path, *, port: int, enabled: bool
-) -> None:
+def _infrastructure(agent_root: Path, target: Path, *, enabled: bool) -> None:
     data = yaml.safe_load(
         (agent_root / "config" / "infrastructure.yaml").read_text(encoding="utf-8")
     )
     services = data["services"]
     services[:] = [item for item in services if item.get("type") != "wireguard"]
     node = data["nodes"][0]
-    node["endpoint"] = {"type": "ip", "address": "127.0.0.1"}
     services.append(
         {
             "id": SERVICE,
             "name": "WireGuard Home Assistant",
             "type": "wireguard",
             "node": node["id"],
-            "port": port,
             "implementation": "Home Assistant",
             "enabled": enabled,
             "critical": True,
-            "metadata": {"scheme": "http", "entity_id": ENTITY},
+            "metadata": {"entity_id": ENTITY},
         }
     )
     target.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
@@ -141,19 +137,22 @@ def run() -> dict:
         with tempfile.TemporaryDirectory(prefix="ohana-sandbox-wireguard-") as tmp:
             root = Path(tmp)
             infrastructure = root / "infrastructure.yaml"
-            _infrastructure(
-                agent_root, infrastructure, port=server.server_port, enabled=True
-            )
+            _infrastructure(agent_root, infrastructure, enabled=True)
             plugin_config = root / "wireguard.yaml"
             plugin_config.write_text(
-                f"enabled: true\naccess_token: {TOKEN}\nretries: 0\n", encoding="utf-8"
+                "enabled: true\nretries: 0\n"
+                f"home_assistant_url: http://127.0.0.1:{server.server_port}\n"
+                f"access_token: {TOKEN}\n"
+                # A file written by the former Freebox plugin must still load.
+                "app_id: fr.ohana.agent\napp_version: 1.7.1\napp_token: old\n",
+                encoding="utf-8",
             )
 
             config = WireGuardConfigurationBuilder().build(
                 InfrastructureBuilder().build(
                     InfrastructureLoader().load(infrastructure)
                 ),
-                WireGuardPluginConfig(access_token=TOKEN, retries=0),
+                WireGuardConfigLoader().load(plugin_config),
             )
             plugin = WireGuardPlugin(config=config)
             task = build_wireguard_tasks(
@@ -177,12 +176,7 @@ def run() -> dict:
 
             def states(*, enabled: bool, incident_id: Any) -> tuple[Any, str]:
                 """Start the Agent on this topology and read the incident."""
-                _infrastructure(
-                    agent_root,
-                    infrastructure,
-                    port=server.server_port,
-                    enabled=enabled,
-                )
+                _infrastructure(agent_root, infrastructure, enabled=enabled)
                 with patch.object(
                     TsunadeExpertiseService, "start", new=lambda *_a, **_k: None
                 ):
