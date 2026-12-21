@@ -6,6 +6,10 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+## [1.0.169] — 2026-12-21 — Composition Agent 1.63.0, Vision 1.51.0 et Shizune 0.7.0
+
+- Composition Agent 1.63.0, Vision 1.51.0 et Shizune 0.7.0.
+
 ## [1.0.168] — 2026-12-13 — Composition Agent 1.63.0, Vision 1.50.0 et Shizune 0.7.0
 
 - Composition Agent 1.63.0, Vision 1.50.0 et Shizune 0.7.0.
