@@ -136,13 +136,18 @@ dépôt ne peut vérifier seul :
   liens, exemples, copies du catalogue dans l'Installer) ;
 - les tests de l'outil de release et de la recette de production ;
 - la Sandbox complète, `run all --exercise-logs`, sous Linux avec Chromium. Le
-  parcours `--full-stack` n'y est pas : il demande un modèle d'IA local.
+  parcours `--full-stack` n'y est pas : il demande un modèle d'IA local. Un
+  scénario en échec est rejoué seul et n'est retenu que s'il échoue de nouveau.
 
 Il tourne à chaque push et pull request de Platform, et il est appelé par Agent,
 Vision, Katsuyu, Installer et Shizune sur `main` et sur leurs pull requests.
 Chaque dépôt est pris sur la branche du même nom que celle de l'événement si elle
 existe, sinon sur sa branche par défaut : un lot réparti sur plusieurs dépôts
 est donc validé ensemble.
+
+Il ne se lance pas sur les commits `release:` d'Agent, Vision, Katsuyu et
+Shizune : la release Platform, publiée ensuite, apporte les scénarios et la
+composition correspondants et contrôle l'ensemble.
 
 Deux limites à connaître :
 

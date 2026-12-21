@@ -6,6 +6,8 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+- CI : le contrôle « Écosystème » ne se lance plus sur les commits `release:` d'Agent, Vision, Katsuyu et Shizune, publiés avant la release Platform qui apporte leurs scénarios et leur composition ; celle-ci contrôle l'ensemble. Un scénario Sandbox en échec est rejoué et n'est retenu que s'il échoue deux fois.
+
 ## [1.0.169] — 2026-12-21 — Composition Agent 1.63.0, Vision 1.51.0 et Shizune 0.7.0
 
 - Composition Agent 1.63.0, Vision 1.51.0 et Shizune 0.7.0.

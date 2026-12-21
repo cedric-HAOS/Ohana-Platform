@@ -33,7 +33,10 @@ Sous Linux, sans `run.ps1` : installer dans un même environnement Python 3.13
 checkouts d'Agent, Vision, Katsuyu, Installer et Shizune doivent être voisins de
 celui de Platform. C'est ce que fait le workflow
 [`ecosystem.yml`](../.github/workflows/ecosystem.yml) à chaque push
-([Versions et releases](../docs/Guides/Versions-et-releases.md)).
+([Versions et releases](../docs/Guides/Versions-et-releases.md)), sauf sur les
+commits `release:` d'Agent, Vision, Katsuyu et Shizune : la release Platform qui
+suit contrôle l'ensemble. En CI, un scénario en échec est rejoué une fois et
+n'est retenu que s'il échoue de nouveau.
 
 ## Lister les scénarios
 

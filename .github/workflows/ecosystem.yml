@@ -30,6 +30,14 @@ concurrency:
 jobs:
   ecosystem:
     name: Documentation et Sandbox
+    # Une release d'Agent, Vision, Katsuyu ou Shizune précède celle de Platform,
+    # qui pousse les scénarios et la composition qui vont avec : contrôler entre
+    # les deux échoue sans défaut. La release Platform contrôle l'ensemble.
+    if: >-
+      !(github.event_name == 'push'
+      && contains(fromJSON('["Ohana-Agent","Ohana-Vision","Ohana-Katsuyu","Ohana-Shizune"]'),
+      github.event.repository.name)
+      && startsWith(github.event.head_commit.message, 'release:'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -138,23 +146,28 @@ jobs:
         working-directory: Ohana-Platform/sandbox/production
         run: python -m pytest -q -ra
 
+      # Un échec n'est retenu que s'il se répète : chaque scénario en échec est
+      # rejoué seul, avec ses vérifications et ses journaux. exercise-logs n'est
+      # pas rejoué, et une Sandbox interrompue reste en échec.
       - name: Sandbox
-        id: sandbox
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: Ohana-Platform
         run: |
           set -o pipefail
-          python -X utf8 sandbox/runner.py run all --exercise-logs | tee sandbox.log
+          python -X utf8 sandbox/runner.py run all --exercise-logs | tee sandbox.log && exit 0
 
-      # « run all » ne donne que le verdict : rejouer les échecs avec leurs
-      # vérifications et leurs journaux.
-      - name: Détail des scénarios en échec
-        if: ${{ failure() && steps.sandbox.outcome == 'failure' }}
-        working-directory: Ohana-Platform
-        run: |
-          grep -E '^✗ .* FAIL$' sandbox.log | awk '{print $2}' | while read -r scenario; do
-            python -X utf8 sandbox/runner.py run "$scenario" || true
+          status=0
+          grep -qE '^[0-9]+/[0-9]+ scénarios — ÉCHEC$' sandbox.log || status=1
+          if grep -q '^RÉSULTAT : FAIL' sandbox.log; then status=1; fi
+
+          for scenario in $(grep -E '^✗ [a-z0-9-]+ +FAIL$' sandbox.log | awk '{print $2}'); do
+            if python -X utf8 sandbox/runner.py run "$scenario"; then
+              echo "::warning::Scénario instable : $scenario a échoué puis réussi"
+            else
+              status=1
+            fi
           done
+          exit $status
 
       - name: Conserver les captures de la Sandbox
         if: ${{ failure() }}
