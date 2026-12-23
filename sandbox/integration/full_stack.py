@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -354,18 +355,20 @@ def _shizune_phase7(phone, payloads, gateway_down, summary, output, report, chec
     gateway_down["value"] = True
     phone.locator('.nav-item[data-view="home"]').click()
     phone.locator('[data-action="refresh"]').click()
-    expect(phone.locator("#app")).to_contain_text(
-        "Dernière synchronisation réussie", timeout=15000
+    lost = phone.locator("#app .sync-warning")
+    expect(lost).to_contain_text(
+        re.compile(r"Connexion indisponible : données du \d\d/\d\d"), timeout=15000
     )
     phone.screenshot(path=str(output / "shizune-sync-lost.png"), full_page=True)
     report["screenshots"].append("shizune-sync-lost.png")
     check(
-        "Shizune signale explicitement une perte de synchronisation",
-        "Connexion indisponible" in phone.locator("#app").inner_text(),
+        "Shizune signale la perte de connexion et garde les dernières données",
+        phone.locator(".state-card").is_visible(),
     )
     gateway_down["value"] = False
-    phone.locator('[data-action="refresh"]').click()
-    expect(phone.locator(".state-card")).to_be_visible(timeout=15000)
+    lost.get_by_role("button", name="Réessayer").click()
+    expect(lost).to_have_count(0, timeout=15000)
+    expect(phone.locator(".state-card")).to_be_visible()
     check("Shizune reprend la synchronisation sans rechargement", True)
 
 
