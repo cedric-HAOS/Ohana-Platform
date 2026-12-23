@@ -6,6 +6,7 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+- Sandbox : nouveau scénario `vision-https-access` (HTTPS et mot de passe de Vision, avec le certificat d'Ohana-Installer et le client de l'Agent). La recette de production demande le mot de passe de Vision quand la connexion est active.
 - `release-manifest.yaml` fige la version exacte de chaque dépendance Python d'Agent et de Vision (`runtime.python.constraints`). La Sandbox, la CI et Ohana-Installer (version suivant la 1.21.0) installent ces mêmes versions. `scripts/python_constraints.py update` les renouvelle ; `release_all.py` refuse une release Platform si la liste est incomplète ou si la Sandbox en utilise d'autres.
 - `sandbox/run.ps1` installe aussi Ohana-Vision, et remet son environnement à jour quand la liste ou un `pyproject.toml` change.
 - Sandbox : nouveau scénario `vision-delivery-faults` (connexion coupée, observation refusée et base verrouillée entre l'Agent et Vision). `katsuyu-resilience` vérifie aussi qu'un travail survit à des signaux de vie et à un résultat coupés.

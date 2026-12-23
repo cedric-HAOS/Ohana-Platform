@@ -132,6 +132,13 @@ SCENARIOS = {
             "base verrouillée n'arrêtent ni la file ni l'ouverture de l'incident."
         ),
     ),
+    "vision-https-access": (
+        "scenarios.vision_https_access",
+        (
+            "Vision en HTTPS avec mot de passe : l'Agent et Home Assistant passent, "
+            "le reste exige une session."
+        ),
+    ),
     "supervised-repair-cycle": (
         "scenarios.supervised_repair_cycle",
         (

@@ -15,7 +15,8 @@ réinstallation. Ohana-Installer lui-même se met à jour séparément.
 
 ## Administration
 
-Ouvrir `http://ADRESSE_DU_SERVEUR:8000`, puis **Configuration**.
+Ouvrir `http://ADRESSE_DU_SERVEUR:8000`, ou `https://vision.ohana.lan:8443` après
+`sudo ohana vision-access`, puis **Configuration**.
 
 - utiliser **Réseau Agent** pour consulter l’interface d’INFRA-01 et appliquer
   une nouvelle configuration IPv4 avec retour automatique ;

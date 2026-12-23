@@ -8,7 +8,9 @@ Agent starts) is reported as *pending*, not as a failure.
 
 from __future__ import annotations
 
+import getpass
 import json
+import ssl
 import subprocess
 import urllib.error
 import urllib.request
@@ -18,6 +20,7 @@ from typing import Any, Callable
 HOST = "192.168.1.10"
 USER = "ohanna"
 VISION = f"http://{HOST}:8000"
+VISION_HTTPS = f"https://{HOST}:8443"
 REPORT_DIRECTORY = "/var/lib/ohana-installer/restore-reports"
 EXPECTED_RULES = (
     "backup_restore",
@@ -47,8 +50,40 @@ class Recette:
         return all(status != "KO" for _, status, _ in self.results)
 
 
+_session: urllib.request.OpenerDirector | None = None
+
+
+def open_vision_session(
+    address: str, authority: str, password: str
+) -> urllib.request.OpenerDirector:
+    """Log in to Vision over HTTPS, trusting only its own authority."""
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context(cadata=authority)),
+        urllib.request.HTTPCookieProcessor(),
+    )
+    request = urllib.request.Request(
+        f"{address}/api/session",
+        data=json.dumps({"password": password}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with opener.open(request, timeout=15):
+        return opener
+
+
 def _fetch(path: str) -> Any:
-    with urllib.request.urlopen(VISION + path, timeout=15) as response:  # noqa: S310
+    global _session
+    if _session is None:
+        try:
+            with urllib.request.urlopen(VISION + path, timeout=15) as response:  # noqa: S310
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            # 403 in HTTP: Vision now asks for a login (`ohana vision-access`).
+            if error.code != 403:
+                raise
+        authority = _ssh("curl -s http://127.0.0.1:8000/ohana-vision-ca.crt")
+        password = getpass.getpass("Mot de passe de Vision : ")
+        _session = open_vision_session(VISION_HTTPS, authority, password)
+    with _session.open(VISION_HTTPS + path, timeout=15) as response:
         return json.load(response)
 
 

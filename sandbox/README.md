@@ -343,6 +343,11 @@ et une vraie Vision : connexion coupée avant la réponse, observation refusée
 continuer de se vider, l'observation refusée être abandonnée sans bloquer les
 suivantes, et le renvoi ouvrir l'incident une seule fois.
 
+`vision-https-access` lance la vraie commande `ohana-vision` avec un certificat émis
+par Ohana-Installer (`openssl` est requis). En HTTP, seuls passent l'envoi de l'Agent
+et la lecture de l'état par Home Assistant. En HTTPS, il faut le mot de passe ; la
+session survit à un redémarrage et se ferme quand le mot de passe change.
+
 `supervised-repair-cycle` rejoue la réparation de référence dnsmasq avec le
 véritable exécuteur de l'Agent, dont la demande de redémarrage est écrite dans
 un fichier temporaire : proposition automatique après diagnostic confirmé,

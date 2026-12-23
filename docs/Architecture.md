@@ -41,6 +41,13 @@ Ce flux étend les contrats Agent existants. Il n'ajoute ni reverse proxy, ni
 bus, ni système d'authentification parallèle. Le listener worker ne doit pas
 être publié directement sur Internet.
 
+## Accès à Vision
+
+Vision s'ouvre en HTTP sans mot de passe tant que `sudo ohana vision-access` n'a pas
+été lancé. Ensuite, elle sert elle-même HTTPS sur le port 8443 avec un mot de passe,
+sans reverse proxy. Son autorité est distincte de celles de Katsuyu et d'Ohana-Bank.
+Le port 8000 reste ouvert pour la veille de Home Assistant et, depuis INFRA-01
+seulement, pour les envois de l'Agent.
 
 ## Flux Téléinformation direct
 
