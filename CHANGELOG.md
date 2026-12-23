@@ -6,6 +6,8 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+## [1.0.170] — 2026-12-23 — Dépendances
+
 - Dépendances : `cryptography` 51.0.1 remplace la 46.0.7, qui contenait des failles publiées.
 - Dépendances : un contrôle hebdomadaire signale les failles connues dans les versions figées.
 - `release_all.py` signe chaque release (`SHA256SUMS.sig`) avec une clé qui reste sur le PC de développement, et s'arrête avant toute modification si elle manque. Une composition dont un composant n'est pas signé est refusée. `scripts/release_signature.py` crée la clé et signe les releases antérieures.
