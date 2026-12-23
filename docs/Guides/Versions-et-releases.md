@@ -133,6 +133,9 @@ paquet prêt pour INFRA-01 (Linux aarch64, Python 3.13), y compris celles réser
 Linux comme `uvloop`. Si la Sandbox échoue, corriger la version fautive dans le
 manifeste, ou la borner dans le `pyproject.toml` concerné, puis relancer.
 
+Chaque lundi, le workflow « Failles des dépendances » cherche les failles publiées dans
+ces versions. S'il échoue, renouveler la liste comme ci-dessus.
+
 `release_all.py` refuse une release Platform si une dépendance n'est pas figée ou si
 la Sandbox locale en utilise une autre version. La CI ne fait qu'avertir, car un
 composant est poussé avant Platform.

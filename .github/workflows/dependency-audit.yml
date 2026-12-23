@@ -1,0 +1,37 @@
+name: Failles des dépendances
+
+# Une version figée ne reçoit plus ses correctifs toute seule : ce contrôle
+# échoue, et GitHub prévient par e-mail, quand une faille y est publiée.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - release-manifest.yaml
+      - .github/workflows/dependency-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: pip-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Installer pip-audit
+        run: python -m pip install "pip-audit~=2.10" packaging
+
+      - name: Rechercher les failles connues
+        run: |
+          python scripts/python_constraints.py show > constraints.txt
+          python -m pip_audit --no-deps --disable-pip -r constraints.txt
