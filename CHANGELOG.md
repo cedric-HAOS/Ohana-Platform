@@ -6,6 +6,7 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+- `release_all.py` signe chaque release (`SHA256SUMS.sig`) avec une clé qui reste sur le PC de développement, et s'arrête avant toute modification si elle manque. Une composition dont un composant n'est pas signé est refusée. `scripts/release_signature.py` crée la clé et signe les releases antérieures.
 - Sandbox : nouveau scénario `vision-https-access` (HTTPS et mot de passe de Vision, avec le certificat d'Ohana-Installer et le client de l'Agent). La recette de production demande le mot de passe de Vision quand la connexion est active.
 - `release-manifest.yaml` fige la version exacte de chaque dépendance Python d'Agent et de Vision (`runtime.python.constraints`). La Sandbox, la CI et Ohana-Installer (version suivant la 1.21.0) installent ces mêmes versions. `scripts/python_constraints.py update` les renouvelle ; `release_all.py` refuse une release Platform si la liste est incomplète ou si la Sandbox en utilise d'autres.
 - `sandbox/run.ps1` installe aussi Ohana-Vision, et remet son environnement à jour quand la liste ou un `pyproject.toml` change.

@@ -137,6 +137,43 @@ manifeste, ou la borner dans le `pyproject.toml` concerné, puis relancer.
 la Sandbox locale en utilise une autre version. La CI ne fait qu'avertir, car un
 composant est poussé avant Platform.
 
+### Signature des releases
+
+GitHub donne l'empreinte de chaque fichier, mais elle suit le fichier : quelqu'un qui
+prendrait la main sur le compte pourrait remplacer une release sans que rien ne le
+révèle. `release_all.py` signe donc `SHA256SUMS` avec une clé qui reste sur le PC de
+développement (`%USERPROFILE%\.ssh\ohana-release`) et publie `SHA256SUMS.sig`.
+Ohana-Installer et la mise à jour automatique de Katsuyu refusent une release non
+signée, modifiée, ou signée pour un autre dépôt ou une autre version.
+
+Une seule fois, avant la première release signée :
+
+```powershell
+& .\Ohana-Agent\.venv\Scripts\python.exe .\Ohana-Platform\scripts\release_signature.py create-key
+```
+
+La commande demande une phrase secrète et inscrit la clé **publique** dans Installer et
+Katsuyu (`release_keys.py`), à commiter avant leur release. Garder une copie de
+`ohana-release`, de `ohana-release.pub` et de la phrase secrète hors du PC.
+
+- **Phrase secrète :** elle est demandée à chaque dépôt publié. Une release ne peut
+  donc plus partir d'une session sans clavier, sauf si la clé est chargée dans le
+  service Windows « OpenSSH Authentication Agent » (désactivé par défaut) avec
+  `ssh-add`. Tout programme de la session peut alors signer.
+- **Releases antérieures :** elles ne sont pas signées, donc refusées par le nouvel
+  Installer, y compris pour restaurer une sauvegarde qui les désigne. Les signer avec
+  `release_signature.py sign platform=1.0.169`, qui signe aussi les composants de cette
+  composition. Elles sont signées telles que GitHub les sert ce jour-là.
+- **Clé perdue :** `create-key` en crée une autre, mais les programmes en place ne la
+  connaissent pas. Installer la release suivante à la main, une fois : Ohana-Installer
+  comme à la première installation, et `KatsuyuSetup.exe` sur Bubule.
+- **Clé volée :** même procédure, en retirant aussi l'ancienne clé des deux
+  `release_keys.py`.
+
+La signature ne protège pas d'un PC de développement compromis. Ohana-Bank, installé
+depuis ce PC sans passer par GitHub, et le module Linky, construit par GitHub, ne sont
+pas concernés.
+
 ## 6. Contrôle automatique
 
 Le workflow réutilisable

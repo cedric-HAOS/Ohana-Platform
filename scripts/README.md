@@ -48,7 +48,7 @@ Pour chaque dépôt, le script :
 5. affiche les versions locale et GitHub, puis demande la nouvelle version ;
 6. propage cette version dans les sources et tests déclarés ;
 7. exécute les validations adaptées au dépôt ;
-8. prépare et vérifie les assets ;
+8. prépare et vérifie les assets, puis signe `SHA256SUMS` ;
 9. promeut la section « Non publié » du `CHANGELOG.md` en section de la
    nouvelle version (elle sert de notes à la release GitHub ; sans entrée, GitHub
    génère les notes, sauf pour une composition Platform, qui reçoit l'entrée
@@ -78,7 +78,18 @@ dépôt, mise à jour sur place jusqu’au résultat final à 100 %. Les sorties
 détaillées sont enregistrées dans
 `C:\Users\cedri\Documents\GitHub\.release-logs` avec un fichier par dépôt.
 
+## Signature
+
+Sans clé de signature, le script s'arrête avant toute modification. Une release
+Platform est aussi refusée si l'un de ses composants publiés n'est pas signé. Création
+de la clé, copie de secours et signature d'une release antérieure :
+[Signature des releases](../docs/Guides/Versions-et-releases.md#signature-des-releases).
+Avec `--dry-run`, rien n'est signé.
+
 ## Contrats d’assets
+
+Chaque release contient aussi `SHA256SUMS.sig`, la signature de `SHA256SUMS`.
+
 
 - Agent : wheel, sdist, tous les `config/**/*.example.yaml` et `SHA256SUMS` ;
 - Vision : wheel, sdist, `vision.example.yaml` et `SHA256SUMS` ;
@@ -120,5 +131,5 @@ répertoires temporaires ; ils simulent les commits et ne publient rien :
 
 ```powershell
 & .\Ohana-Agent\.venv\Scripts\python.exe -B -m unittest discover `
-  -s .\Ohana-Platform\scripts -p test_release_all.py
+  -s .\Ohana-Platform\scripts -p "test_*.py"
 ```

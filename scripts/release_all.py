@@ -1358,6 +1358,24 @@ def selected(keys: list[str] | None) -> tuple[Repository, ...]:
     )
 
 
+def release_signature():
+    """Imported on use: that script imports this module."""
+    sys.modules.setdefault("release_all", sys.modules[__name__])
+    import release_signature as module
+
+    return module
+
+
+def check_signing(repository: Repository) -> None:
+    """Refuse, before any change, a release that could not be signed or installed."""
+    release_signature().require_key()
+    if repository.key == "platform":
+        progress(repository, 10, "signature des composants")
+        release_signature().require_signed_components(
+            (repository.path / "release-manifest.yaml").read_text(encoding="utf-8")
+        )
+
+
 def process_repository(repository: Repository) -> None:
     log = begin_log(repository)
     progress(repository, 0, f"démarrage — log : {log}")
@@ -1381,6 +1399,8 @@ def process_repository(repository: Repository) -> None:
         progress(repository, 100, "release ignorée à la demande de l’utilisateur")
         return
     ensure_one_release_a_day(repository)
+    if not OPTIONS.dry_run:
+        check_signing(repository)
     baseline = tracked_changes(repository)
     current = local_version(repository)
     remote = github_version(repository)
@@ -1409,6 +1429,10 @@ def process_repository(repository: Repository) -> None:
             "(fichiers de version modifiés, rien de publié)",
         )
         return
+    progress(repository, 85, "signature des empreintes")
+    clear_progress_line()
+    # Avant le commit : une signature refusée ne laisse rien de publié.
+    assets.append(release_signature().sign(repository, new_version, assets[-1]))
     commit_release(repository, new_version, files_edited_since(repository, baseline))
     publish(repository, new_version, assets, notes)
     propagate_component_to_platform(
