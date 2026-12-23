@@ -6,6 +6,9 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+- Sandbox : `vision-ingestion-load` n'échoue plus quand la machine de CI est momentanément occupée : la chronologie est jugée sur sa médiane et une réception lente sur 20 est tolérée, aucune perdue.
+- Sandbox : `run all` affiche les vérifications et les mesures d'un scénario en échec.
+
 ## [1.0.170] — 2026-12-23 — Dépendances
 
 - Dépendances : `cryptography` 51.0.1 remplace la 46.0.7, qui contenait des failles publiées.

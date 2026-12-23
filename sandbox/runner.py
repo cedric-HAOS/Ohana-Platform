@@ -4,6 +4,7 @@ import argparse
 import importlib
 import logging
 import sys
+import textwrap
 from pathlib import Path
 
 from scenarios import SCENARIOS
@@ -25,6 +26,17 @@ def _add_python_repo(path: Path, package: str) -> None:
 
     # Toujours utiliser le checkout local, jamais une version installée.
     sys.path.insert(0, str(source))
+
+
+def _print_report(result: dict, indent: str = "") -> None:
+    lines = [
+        f"{'✓' if check_passed else '✗'} {label}"
+        for label, check_passed in result["checks"]
+    ]
+    details = result.get("details") or {}
+    if details:
+        lines += ["", *(f"{key:<24}: {value}" for key, value in details.items())]
+    print(textwrap.indent("\n".join(lines), indent))
 
 
 def _run_scenario(
@@ -66,6 +78,7 @@ def _run_scenario(
     except Exception as exc:
         if compact:
             print(f"✗ {name:<28} FAIL")
+            print(textwrap.indent(f"{type(exc).__name__}: {exc}", "    "))
         else:
             print(f"✗ EXCEPTION : {type(exc).__name__}: {exc}")
         return False
@@ -77,19 +90,13 @@ def _run_scenario(
 
     if compact:
         print(f"{'✓' if passed else '✗'} {name:<28} {'PASS' if passed else 'FAIL'}")
+        if not passed:
+            # Rejoué seul, il peut réussir : ses mesures seraient perdues. La CI
+            # relève les échecs en début de ligne, d'où le retrait.
+            _print_report(result, indent="    ")
         return passed
 
-    for label, check_passed in result["checks"]:
-        print(f"{'✓' if check_passed else '✗'} {label}")
-
-    details = result.get("details") or {}
-
-    if details:
-        print()
-
-        for key, value in details.items():
-            print(f"{key:<24}: {value}")
-
+    _print_report(result)
     print()
     print(f"RÉSULTAT : {'PASS' if passed else 'FAIL'}")
 
