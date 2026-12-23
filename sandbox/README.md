@@ -335,6 +335,12 @@ le magasin d'incidents et l'exécuteur d'investigations traitent un
 L'incident est confirmé par la sonde `service.status` sans IA, la répétition ne
 relance rien et le retour du service le résout.
 
+`vision-delivery-faults` place un relais TCP entre le vrai client HTTP de l'Agent
+et une vraie Vision : connexion coupée avant la réponse, observation refusée
+(422), puis base verrouillée entre l'enregistrement et l'incident. La file doit
+continuer de se vider, l'observation refusée être abandonnée sans bloquer les
+suivantes, et le renvoi ouvrir l'incident une seule fois.
+
 `supervised-repair-cycle` rejoue la réparation de référence dnsmasq avec le
 véritable exécuteur de l'Agent, dont la demande de redémarrage est écrite dans
 un fichier temporaire : proposition automatique après diagnostic confirmé,

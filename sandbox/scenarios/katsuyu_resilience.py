@@ -5,6 +5,8 @@ twice, then fails explicitly, and Tsunade records a bounded fallback with no
 AI-derived conclusion. Part B: a real Katsuyu worker over HTTP resumes a job
 after its predecessor vanished mid-job, keeps running deterministic jobs
 without the AI runtime, and an AI job it cannot run fails with its cause.
+Part C: a job goes on through heartbeats that do not reach Agent, and its
+result, first cut off, is sent again.
 """
 
 from __future__ import annotations
@@ -27,6 +29,42 @@ from scenarios._support import environment, poll
 ADMIN_TOKEN = "tsunade-sandbox"
 WORKER_TOKEN = "katsuyu-sandbox-secret"
 REAL_WORKER = "katsuyu-resilience"
+
+
+class CutClient(AgentClient):
+    """Real client whose first heartbeats and first completion go nowhere."""
+
+    __slots__ = ()
+    missed: list[str] = []
+
+    def _nowhere(self, kind: str) -> AgentClient:
+        self.missed.append(kind)
+        return AgentClient("http://127.0.0.1:1", self.token, timeout_seconds=0.2)
+
+    def heartbeat(self, job_id, payload):
+        if self.missed.count("heartbeat") < 2:
+            return self._nowhere("heartbeat").heartbeat(job_id, payload)
+        return AgentClient.heartbeat(self, job_id, payload)
+
+    def complete(self, job_id, payload):
+        if "complete" not in self.missed:
+            return self._nowhere("complete").complete(job_id, payload)
+        return AgentClient.complete(self, job_id, payload)
+
+
+class SlowHealthHandler:
+    """The real health job, long enough to miss several heartbeats."""
+
+    def __init__(self, handler: SystemHealthHandler) -> None:
+        self.handler = handler
+        self.runs = 0
+
+    def execute(self, parameters, context=None):
+        self.runs += 1
+        for _ in range(20):
+            context.check()
+            time.sleep(0.05)
+        return self.handler.execute(parameters, context)
 
 
 def _ai_job(s, timeout: int = 6 * 3600):
@@ -254,6 +292,37 @@ def run() -> dict:
                         and failures[0].payload.get("cycle_status") == "ai_failed",
                     ),
                 ]
+                # Agent out of reach for a moment in the middle of a job.
+                cut_id = str(uuid4())
+                s.jobs.create(
+                    {
+                        "protocol_version": 1,
+                        "job_id": cut_id,
+                        "type": "system.health",
+                        "created_at": s.clock().isoformat(),
+                        "parameters": {},
+                        "timeout": 3600,
+                    }
+                )
+                slow = SlowHealthHandler(SystemHealthHandler(workspace))
+                CutClient.missed.clear()
+                cut_worker = KatsuyuWorker(
+                    client=CutClient(f"http://{host}:{port}", WORKER_TOKEN),
+                    worker_id=REAL_WORKER,
+                    handlers={"system.health": slow},
+                    heartbeat_seconds=0.1,
+                )
+                cut_worker.run_once()
+                cut_job = s.jobs.get(cut_id)
+                checks.append(
+                    (
+                        "signaux de vie et résultat coupés : job terminé en une tentative",
+                        CutClient.missed == ["heartbeat", "heartbeat", "complete"]
+                        and slow.runs == 1
+                        and cut_job.status.value == "SUCCEEDED"
+                        and cut_job.attempt == 1,
+                    )
+                )
                 details["runtime IA"] = f"{runtime.state.value} ({runtime.detail})"
                 details["échec IA"] = after.error.message if after.error else ""
             finally:

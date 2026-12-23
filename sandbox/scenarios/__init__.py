@@ -125,6 +125,13 @@ SCENARIOS = {
             "confirmé par sonde sans IA, résolu au retour du service."
         ),
     ),
+    "vision-delivery-faults": (
+        "scenarios.vision_delivery_faults",
+        (
+            "Envoi Agent vers Vision : connexion coupée, observation refusée et "
+            "base verrouillée n'arrêtent ni la file ni l'ouverture de l'incident."
+        ),
+    ),
     "supervised-repair-cycle": (
         "scenarios.supervised_repair_cycle",
         (

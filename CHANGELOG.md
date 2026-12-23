@@ -6,6 +6,7 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+- Sandbox : nouveau scénario `vision-delivery-faults` (connexion coupée, observation refusée et base verrouillée entre l'Agent et Vision). `katsuyu-resilience` vérifie aussi qu'un travail survit à des signaux de vie et à un résultat coupés.
 - CI : le contrôle « Écosystème » ne se lance plus sur les commits `release:` d'Agent, Vision, Katsuyu et Shizune, publiés avant la release Platform qui apporte leurs scénarios et leur composition ; celle-ci contrôle l'ensemble. Un scénario Sandbox en échec est rejoué et n'est retenu que s'il échoue deux fois.
 
 ## [1.0.169] — 2026-12-21 — Composition Agent 1.63.0, Vision 1.51.0 et Shizune 0.7.0
