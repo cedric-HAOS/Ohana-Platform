@@ -6,6 +6,8 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+## [1.0.171] — 2026-12-23 — Sandbox
+
 - Sandbox : `vision-ingestion-load` n'échoue plus quand la machine de CI est momentanément occupée : la chronologie est jugée sur sa médiane et une réception lente sur 20 est tolérée, aucune perdue.
 - Sandbox : `run all` affiche les vérifications et les mesures d'un scénario en échec.
 
