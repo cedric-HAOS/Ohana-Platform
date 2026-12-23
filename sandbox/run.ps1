@@ -12,6 +12,9 @@ $WorkspaceDir = Split-Path -Parent $PlatformDir
 $AgentDir = Join-Path $WorkspaceDir "Ohana-Agent"
 $VenvDir = Join-Path $SandboxDir ".venv"
 $Python = Join-Path $VenvDir "Scripts\python.exe"
+$VisionDir = Join-Path $WorkspaceDir "Ohana-Vision"
+$ConstraintsTool = Join-Path $PlatformDir "scripts\python_constraints.py"
+$Constraints = Join-Path $VenvDir "ohana-constraints.txt"
 $Marker = Join-Path $VenvDir ".ohana-sandbox-ready"
 
 if (-not (Test-Path $AgentDir)) {
@@ -38,25 +41,37 @@ if (-not (Test-Path $Python)) {
     }
 }
 
-if (-not (Test-Path $Marker)) {
-    Write-Host "Installation des dependances Ohana-Agent..."
+# La Sandbox controle les versions qui seront installees sur INFRA-01 : elle se
+# remet a jour des que la liste figee ou un pyproject.toml change.
+$Pinned = & $Python $ConstraintsTool show
 
-    & $Python -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Liste des dependances figees illisible."
+    exit $LASTEXITCODE
+}
+
+$Projects = @($PyProject, (Join-Path $VisionDir "pyproject.toml")) | Where-Object { Test-Path $_ }
+$Fingerprint = (@($Pinned) + @($Projects | ForEach-Object { (Get-FileHash $_).Hash })) -join "`n"
+$Installed = if (Test-Path $Marker) { [IO.File]::ReadAllText($Marker) } else { "" }
+
+if ($Installed -ne $Fingerprint) {
+    Write-Host "Installation des dependances figees d'Ohana-Agent et Ohana-Vision..."
+
+    [IO.File]::WriteAllLines($Constraints, [string[]] $Pinned)
+    $Specs = @("-e", "${AgentDir}[development]")
+
+    if (Test-Path $VisionDir) {
+        $Specs += @("-e", $VisionDir)
+    }
+
+    & $Python -m pip install --disable-pip-version-check --constraint $Constraints @Specs
 
     if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: Installation d'Ohana-Agent et Ohana-Vision impossible."
         exit $LASTEXITCODE
     }
 
-    $AgentSpec = "${AgentDir}[development]"
-
-    & $Python -m pip install -e $AgentSpec
-
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "ERROR: Installation de Ohana-Agent impossible."
-        exit $LASTEXITCODE
-    }
-
-    New-Item -ItemType File -Path $Marker -Force | Out-Null
+    [IO.File]::WriteAllText($Marker, $Fingerprint)
 
     Write-Host "Sandbox pret."
     Write-Host ""
@@ -73,7 +88,7 @@ if (($SandboxArgs -contains "run") -and $NeedsKatsuyu) {
     if ($KatsuyuIndex -ge 0 -and $KatsuyuIndex + 1 -lt $SandboxArgs.Count) {
         $KatsuyuDir = $SandboxArgs[$KatsuyuIndex + 1]
     }
-    & $Python -m pip install -e $KatsuyuDir --disable-pip-version-check
+    & $Python -m pip install -e $KatsuyuDir --constraint $Constraints --disable-pip-version-check
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

@@ -112,14 +112,17 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: |
+            Ohana-Platform/release-manifest.yaml
             Ohana-Agent/pyproject.toml
             Ohana-Vision/pyproject.toml
             Ohana-Katsuyu/pyproject.toml
 
       - name: Installer Agent, Vision, Katsuyu et Playwright
         id: install
+        # Mêmes versions que sur INFRA-01 : python_constraints.py et le manifeste.
         run: |
-          python -m pip install \
+          python Ohana-Platform/scripts/python_constraints.py show > constraints.txt
+          python -m pip install --constraint constraints.txt \
             -e "Ohana-Agent[development]" \
             -e "Ohana-Vision[dev]" \
             -e Ohana-Katsuyu \
@@ -135,6 +138,14 @@ jobs:
           && github.event.repository.name == 'Ohana-Platform'
           && startsWith(github.event.head_commit.message, 'release:'))
         run: python Ohana-Platform/scripts/check_documentation.py --root .
+
+      # Avertissement seulement : une dépendance ajoutée dans Agent ou Vision est
+      # poussée avant la liste de Platform. release_all.py, lui, refuse la release.
+      - name: Dépendances figées
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          python Ohana-Platform/scripts/python_constraints.py check \
+            || echo "::warning::La liste des dépendances figées doit être mise à jour"
 
       - name: Tests de l'outillage de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

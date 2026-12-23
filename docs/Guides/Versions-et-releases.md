@@ -115,6 +115,28 @@ Platform compose des versions ; elle ne suit pas chaque composant.
 - La Sandbox, les manifestes et le catalogue changent uniquement dans un commit
   `release: compose Platform 1.0.X` ou `build(sandbox): …`.
 
+### Dépendances Python figées
+
+`release-manifest.yaml` contient la version exacte de chaque dépendance d'Agent et
+de Vision (`runtime.python.constraints`). La Sandbox, la CI et `ohana update`
+installent ces versions : une bibliothèque publiée entre-temps ne change plus rien
+sur INFRA-01. Les correctifs de sécurité n'arrivent donc plus seuls : renouveler la
+liste régulièrement, et toujours quand Agent ou Vision change ses dépendances.
+
+```powershell
+.\sandbox\.venv\Scripts\python.exe -X utf8 scripts\python_constraints.py update
+.\sandbox\run.ps1 run all --exercise-logs
+```
+
+`update` prend les dernières versions permises par les `pyproject.toml` et ayant un
+paquet prêt pour INFRA-01 (Linux aarch64, Python 3.13), y compris celles réservées à
+Linux comme `uvloop`. Si la Sandbox échoue, corriger la version fautive dans le
+manifeste, ou la borner dans le `pyproject.toml` concerné, puis relancer.
+
+`release_all.py` refuse une release Platform si une dépendance n'est pas figée ou si
+la Sandbox locale en utilise une autre version. La CI ne fait qu'avertir, car un
+composant est poussé avant Platform.
+
 ## 6. Contrôle automatique
 
 Le workflow réutilisable

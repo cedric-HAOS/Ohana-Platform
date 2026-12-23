@@ -752,6 +752,26 @@ def sync_platform_to_installer(
         )
 
 
+def check_python_constraints(repository: Repository) -> None:
+    """Refuser de publier des versions que la Sandbox n'a pas utilisées."""
+    sandbox_python = repository.path / "sandbox" / ".venv" / "Scripts" / "python.exe"
+    if not sandbox_python.is_file():
+        raise ReleaseError(
+            "Platform: environnement de la Sandbox absent ; lancer "
+            "sandbox/run.ps1 run all --exercise-logs avant la release"
+        )
+    run(
+        [
+            str(sandbox_python),
+            "-X",
+            "utf8",
+            "scripts/python_constraints.py",
+            "check",
+        ],
+        repository.path,
+    )
+
+
 def run_checks(repository: Repository) -> None:
     progress(repository, 24, "contrôle du diff")
     run(["git", "diff", "--check"], repository.path)
@@ -778,6 +798,13 @@ def run_checks(repository: Repository) -> None:
             ],
             installer.path,
         )
+
+        progress(
+            repository,
+            60,
+            "dépendances figées et contrôlées par la Sandbox",
+        )
+        check_python_constraints(repository)
 
         progress(
             repository,

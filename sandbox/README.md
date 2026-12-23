@@ -29,7 +29,8 @@ pour lancer les tests d'Ohana-Agent.
 
 Sous Linux, sans `run.ps1` : installer dans un même environnement Python 3.13
 `Ohana-Agent[development]`, `Ohana-Vision[dev]`, `Ohana-Katsuyu` et `playwright`
-(avec Chromium), puis lancer `python -X utf8 sandbox/runner.py run all`. Les
+(avec Chromium), avec `--constraint` et la liste donnée par
+`python scripts/python_constraints.py show`, puis lancer `python -X utf8 sandbox/runner.py run all`. Les
 checkouts d'Agent, Vision, Katsuyu, Installer et Shizune doivent être voisins de
 celui de Platform. C'est ce que fait le workflow
 [`ecosystem.yml`](../.github/workflows/ecosystem.yml) à chaque push
@@ -92,7 +93,8 @@ Depuis la racine d'Ohana-Platform :
 .\sandbox\run.ps1 run followup-evidence-cycle
 ```
 
-Le lanceur initialise `sandbox/.venv` si nécessaire et active le mode UTF-8
+Le lanceur initialise `sandbox/.venv` si nécessaire, y installe les
+[versions figées](../docs/Guides/Versions-et-releases.md) pour INFRA-01 et active le mode UTF-8
 de Python pour afficher les résultats dans les terminaux Windows.
 Avec un environnement déjà prêt :
 
