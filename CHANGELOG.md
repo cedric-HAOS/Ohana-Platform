@@ -6,6 +6,10 @@ Le format s’inspire de Keep a Changelog et le projet suit une stratégie de ve
 
 ## Non publié
 
+## [1.0.172] — 2026-12-26 — Composition Agent 1.65.0, Vision 1.52.0 et Shizune 0.7.3
+
+- Composition Agent 1.65.0, Vision 1.52.0 et Shizune 0.7.3.
+
 ## [1.0.171] — 2026-12-23 — Sandbox
 
 - Sandbox : `vision-ingestion-load` n'échoue plus quand la machine de CI est momentanément occupée : la chronologie est jugée sur sa médiane et une réception lente sur 20 est tolérée, aucune perdue.
